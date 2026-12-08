@@ -1,19 +1,17 @@
  import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import nodemailer from 'nodemailer';
-
-const port = Number(Bun.env.PORT || 4000);
-const allowedOrigins = (Bun.env.FRONTEND_ORIGIN || 'http://localhost:3000')
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000')
   .split(',')
   .map((entry) => entry.trim())
   .filter((entry) => entry.length > 0 && entry !== '*');
-const trustProxy = Bun.env.TRUST_PROXY === 'true';
+const trustProxy = process.env.TRUST_PROXY === 'true';
 const required = ['SMTP_HOST','SMTP_USER','SMTP_PASS','MAIL_FROM','MAIL_TO'];
-const configured = required.every(k => Boolean(Bun.env[k]));
+const configured = required.every(k => Boolean(process.env[k]));
 const transporter = configured ? nodemailer.createTransport({
-  host: Bun.env.SMTP_HOST, port: Number(Bun.env.SMTP_PORT || 465),
-  secure: (Bun.env.SMTP_SECURE || 'true') === 'true',
-  auth: { user: Bun.env.SMTP_USER, pass: Bun.env.SMTP_PASS }
+  host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 465),
+  secure: (process.env.SMTP_SECURE || 'true') === 'true',
+  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
 
 const RATE_WINDOW_MS = 15 * 60_000;
@@ -118,14 +116,14 @@ const app = new Elysia()
       `Message: ${message ? safe(message) : '—'}`
     ].join('\n');
     try {
-      await transporter.sendMail({from:Bun.env.MAIL_FROM,to:Bun.env.MAIL_TO,replyTo:cleanEmail,subject:`Aurelia viewing request — ${cleanName} (${safe(apartment)})`,text:lead});
+      await transporter.sendMail({from:process.env.MAIL_FROM,to:process.env.MAIL_TO,replyTo:cleanEmail,subject:`Aurelia viewing request — ${cleanName} (${safe(apartment)})`,text:lead});
     } catch(error) {
       console.error('Primary SMTP delivery failed:', error instanceof Error ? error.message : 'unknown error');
       set.status=502;return {message:'We could not send your request right now. Please try again shortly.'};
     }
-    if(Bun.env.SEND_VISITOR_CONFIRMATION==='true') {
+    if(process.env.SEND_VISITOR_CONFIRMATION==='true') {
       try {
-        await transporter.sendMail({from:Bun.env.MAIL_FROM,to:cleanEmail,subject:'We received your Aurelia viewing request',text:`Dear ${cleanName},\n\nThank you for your interest in Aurelia Residences.\n\nRequested Viewing Summary:\nResidence: ${safe(apartment)} (Tower ${cleanTower}, Level ${floor})\nPreferred Date: ${safe(date)}\nPreferred Time: ${cleanTime}\n\nOur private sales team will be in touch shortly to confirm your appointment.\n\nWarm regards,\nAurelia Residences`});
+        await transporter.sendMail({from:process.env.MAIL_FROM,to:cleanEmail,subject:'We received your Aurelia viewing request',text:`Dear ${cleanName},\n\nThank you for your interest in Aurelia Residences.\n\nRequested Viewing Summary:\nResidence: ${safe(apartment)} (Tower ${cleanTower}, Level ${floor})\nPreferred Date: ${safe(date)}\nPreferred Time: ${cleanTime}\n\nOur private sales team will be in touch shortly to confirm your appointment.\n\nWarm regards,\nAurelia Residences`});
       } catch(confirmError) {
         console.error('Visitor confirmation email failed:', confirmError instanceof Error ? confirmError.message : 'unknown error');
       }
@@ -139,6 +137,6 @@ const app = new Elysia()
     tower:t.Optional(t.String({maxLength:10})),
     apartment:t.String({minLength:2,maxLength:30})
   })})
-  .listen(port);
+    ;
 
-console.log(`Aurelia API listening on ${app.server?.hostname}:${app.server?.port}`);
+export default app;
