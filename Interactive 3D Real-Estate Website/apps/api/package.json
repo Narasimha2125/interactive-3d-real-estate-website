@@ -1,0 +1,19 @@
+{
+  "name": "aurelia-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "^1.1.1",
+    "elysia": "^1.1.25",
+    "nodemailer": "^6.9.16"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/nodemailer": "^6.4.16",
+    "bun-types": "^1.4.5"
+  }
+}
